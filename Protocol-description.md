@@ -29,6 +29,7 @@ Typical sequence of operations:
 8. Client disconnects with “disconnect,” server removes from listening list and closes connection
 
 ## Message format
+All messages are JSON format. Most components are strings, including timestamp. Base64 represents a string in Base64 encoding. The notation "{str1, str2, ..., str3}" indicates that only a specific set of strings is allowed. For example, `response: "{accept, reject}"` represents a key `response` whose value is a string datatype which can be either the string `"accept"` or the string `"reject"` but should not be any other string.
 
 General message format:
 ```
@@ -44,6 +45,106 @@ General message format:
   content: <object>
 }
 ```
+
+Server response messages:
+```
+{ type: “response”,
+  response-to: <message-type>,
+  response:”{accept, reject}”, 
+  reason:”{none,format, signature, access, exception}”,
+  time: <timestamp>,
+  content:<object>
+ }
+```
+Server responds to every message the client sends, even if there is no server response content (if there is response content, it's described below). Server response messages are wrapped in the same general message format and signed with the server's public key.
+
+## Object descriptions for specific messages
+
+The following are the object definitions for the standard "client-to-server" messages
+
+### `"hello"` messages
+
+Content: `{pub-key:<Base64>, nick: <string>}`
+
+Response-content: `{server-key:<Base64>}`
+
+For initial connections to the server, announces user presence. ~~Should the server reject if the nick is already present on the server?~~ No, multiple clients can present with the same nick but differing public keys. Clients should **always** display client key information as part of presenting messages to a user. This enables keeping the same nick across multiple clients without having to worry about transferring keys, but also indicates that nick information is not, cannot, and should not be **authoritative** or **authenticated**. Clients can "prove" they sent a specific message (via signatures), but connecting **identity** to keys is intentionally beyond the scope of this protocol.
+
+### `"subscribe"` messages
+
+Content: `{pub-key:<Base64>, nick: <string>, last-client-time: <timestamp>}`
+
+response-content:`{}` (possibly history since last connect using last-client-time? Default to X Mbs) 
+
+Server should add this host to list of listening clients and broadcast all post
+
+### `"post"` messages
+
+Content: `{post-content:<str>}`
+
+response-content:`{}`
+
+post-content is a string w/ html. Media encoded using data URI scheme. Servers may impose a byte limit on post messages or media within post messages and reject a post message with the reason `"format"` if this is violated.
+
+### `"history"` messages
+
+Content: `{start:<timestamp>, end:<timestamp>}`
+
+response-content: `{msg-list: [<message1>, <message2>,...,<messageN>]}`
+
+~~Should order not matter in msg-list?~~ No, order should represent the order in which the messages were received by the server. Sending clients are free to report whatever timestamp they wish on their messages, but it's up to the receiving client whether to believe this or not, and how to order these messages when displaying to the user. Servers may reject messages whose timestamp is significantly out of sync with the reason `"format"`. Servers may not include all messages received between the given timestamps, or only respect timestamps within given ranges for efficiency or anti-DoS reasons. Whether the server returns messages of all types or only a subset is left up to the server. The maximum length of `msg-list` array is not currently defined. A client requesting all messages by convention should use `0` as the `start` timestamp and the current clock as the `end` timestamp.
+
+### `"reply"` messages
+
+Content: `{post-time:<timestamp>, orig-sig:<Base64>, reply-content:<str>}`
+
+response-content: `{}`
+
+For threaded replies. Orig-sig for disambiguating messages with identical timestamps (but timestamps are probably easier to search for, even unsorted). Note that the server does not actually do anything special to handle reply messages. It is up to the receiving client to determine how these are displayed (in-line, reference, etc.)
+
+### `"disconnect"` messages
+
+Content: `{}`
+
+response-content: `{}`
+
+Unsubscribe listener, close socket. Reject (and don’t unsub/close) if sig does not match.
+
+## Possible messages
+
+The following are candidates for message types that haven't been tested or completely approved yet, either because there is disagreement about whether all servers should support them, or because the complexity to the server or potential security issues haven't been fully worked out yet. It is likely these will be included in the future, perhaps in a modified form.
+
+### `"edit"` messages
+
+content: `{post-time:<timestamp>, orig-sig:<Base64>, post-content:<str>}`
+
+response-content: `{}`
+
+Similar to reply, but server possibly rejects if pub-key associated with original message does not verify signature of the post-to-be-edited. Also, potentially does not verify, and leaves verification up to clients. Unclear how difficult this verification would be, and what the security issues are if clients also perform verification.
+
+### Server-to-server messages
+
+As mentioned elsewhere, one goal of this project is to encourage peer servers and redundancy (and discourage single points of failure). To that end, several messages types are being considered for server-to-server connections. The security and configuration of peer servers is mostly beyond the scope of this protocol, but it should follow the general guidelines and approaches already described: namely, low-trust and ease of setup.
+
+#### Client forwarded messages
+
+If two servers are peers, they should share messages received from their individually connected clients to eachother transparently. This allows for clients to trust specific hosts.
+
+Format: `{type:”client-forward”, client-msg:<client message>, time:<timestamp>, sig:<Base64>}`
+
+response-content: `{server-msg: <response-message>}`
+
+It's unclear if the 1-to-1 relationship between client messages and server responses, and single input/output stream makes this an efficient approach, which is why this isn't part of the current protocol
+
+#### Server-to-server history
+
+The primary difference between a server-to-server connection and client-server is that servers are expected to transparently keep synchronized with eachother, so there needs to be some mechanism for sharing a complete history of all messages received. Full history messages are intended for that purpose, and so are slightly different than client history messages because they should *not* be filtered by type or timestamp. 
+
+Format: `{type:”history-full”, time:<timestamp>, sig:<Base64>}`
+
+response-content: `{msg-list: [<message1>, <message2>,...,<messageN>]}`
+
+It is also possible that rather than encapsulating the entire message history as a single object, a more fragmented approach would be more robust, efficient, or secure. The specifics of server-to-server connections need to be worked out before this can be determined though.
 
 ## Thoughts about the protocol
 

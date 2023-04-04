@@ -78,6 +78,14 @@ response-content:`{}` (possibly history since last connect using last-client-tim
 
 Server should add this host to list of listening clients and broadcast all post
 
+### `"users"` messages
+
+Content: `{ since: <timestamp>}`
+
+response-content: `{ user-list: [{ public-key: <Base64>, nick: <string>, join-date: <timestamp>, status: "{online, offline}" }]}`
+
+Since is optional, supports a disconnect event and wanting to 'catch up' vs downloading all names.  If since is present filters users that join-date is after given date. 
+
 ### `"post"` messages
 
 Content: `{post-content:<str>}`

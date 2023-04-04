@@ -28,7 +28,12 @@ Typical sequence of operations:
 7. Clients send messages to server which relays them to listening clients
 8. Client disconnects with “disconnect,” server removes from listening list and closes connection
 
-## Message format
+## Wire Protocol
+Current plan is to use websockets for the transport layer.  There is a desire to leave open the ability of a native browser client and straight sockets are not supported in a browser.
+
+For the websocket protocol list, currently we will expect the below `V0.1` to be requested from the client.
+
+## Message format V0.1
 All messages are JSON format. Most components are strings, including timestamp. Base64 represents a string in Base64 encoding. The notation "{str1, str2, ..., str3}" indicates that only a specific set of strings is allowed. For example, `response: "{accept, reject}"` represents a key `response` whose value is a string datatype which can be either the string `"accept"` or the string `"reject"` but should not be any other string.
 
 General message format:

@@ -1,4 +1,6 @@
-# Protocol description
+# Protocol/Message description
+
+Below is the description of the data that moves within the given message types.  This is the transport independent protocol that will be adhered to when implemented in a transport API.  
 
 ## Identification-only shared message history
 * Central data structure is a timestamped history of key-signed messages from users

@@ -1,4 +1,5 @@
 Welcome to the lugchat wiki!
 
-* [[Protocol description]]
+* [[Protocol/Message description]]
+* [[Transport APIs]]
 * [[Brainstorming ideas]]

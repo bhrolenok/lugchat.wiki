@@ -91,6 +91,7 @@ Content: `{ since: <timestamp>}`
 response-content: `{ user-list: [{ public-key: <Base64>, nick: <string>, join-date: <timestamp>, status: "{online, offline}" }]}`
 
 Since is optional, supports a disconnect event and wanting to 'catch up' vs downloading all names.  If since is present filters users that join-date is after given date. 
+* *(nb: optional verses explicit null value? I have a hunch that optional might cause more problems.)*
 
 ### `"post"` messages
 

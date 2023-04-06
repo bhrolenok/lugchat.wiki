@@ -70,7 +70,7 @@ The following are the object definitions for the standard "client-to-server" mes
 
 ### `"hello"` messages
 
-Content: `{pub-key:<Base64>, nick: <string>}`
+Content: `{pub-key:<Base64>}`
 
 Response-content: `{server-key:<Base64>}`
 
@@ -78,7 +78,7 @@ For initial connections to the server, announces user presence. ~~Should the ser
 
 ### `"subscribe"` messages
 
-Content: `{pub-key:<Base64>, nick: <string>, last-client-time: <timestamp>}`
+Content: `{pub-key:<Base64>, last-client-time: <timestamp>}`
 
 response-content:`{}` (possibly history since last connect using last-client-time? Default to X Mbs) 
 

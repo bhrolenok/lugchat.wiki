@@ -35,7 +35,7 @@ Typical sequence of operations:
 This message format is purposely agnostic to transport mechanisms to allow a multitude of implementations to be used.  Please see the [[Transport APIs]] page for more details.
 
 ## Message format V0.1
-All messages are JSON format. Most components are strings, including timestamp. Base64 represents a string in Base64 encoding. The notation "{str1, str2, ..., str3}" indicates that only a specific set of strings is allowed. For example, `response: "{accept, reject}"` represents a key `response` whose value is a string datatype which can be either the string `"accept"` or the string `"reject"` but should not be any other string.
+All messages are JSON format. Most components are strings, including timestamp (millisecond epoch). Base64 represents a string in Base64 encoding. The notation "{str1, str2, ..., str3}" indicates that only a specific set of strings is allowed. For example, `response: "{accept, reject}"` represents a key `response` whose value is a string datatype which can be either the string `"accept"` or the string `"reject"` but should not be any other string.
 
 General message format:
 ```
@@ -80,7 +80,8 @@ For initial connections to the server, announces user presence. ~~Should the ser
 
 Content: `{pub-key:<Base64>, last-client-time: <timestamp>}`
 
-response-content:`{}` (possibly history since last connect using last-client-time? Default to X Mbs) 
+response-content:`{oldest-message-time: <timestamp>, latest-message-time: <timestamp>}`
+Response is meta informing the client about the oldest and latest message date ranges (useful for seeding history)
 
 Server should add this host to list of listening clients and broadcast all post
 
@@ -108,6 +109,8 @@ Content: `{start:<timestamp>, end:<timestamp>}`
 response-content: `{msg-list: [<message1>, <message2>,...,<messageN>]}`
 
 ~~Should order not matter in msg-list?~~ No, order should represent the order in which the messages were received by the server. Sending clients are free to report whatever timestamp they wish on their messages, but it's up to the receiving client whether to believe this or not, and how to order these messages when displaying to the user. Servers may reject messages whose timestamp is significantly out of sync with the reason `"format"`. Servers may not include all messages received between the given timestamps, or only respect timestamps within given ranges for efficiency or anti-DoS reasons. Whether the server returns messages of all types or only a subset is left up to the server. The maximum length of `msg-list` array is not currently defined. A client requesting all messages by convention should use `0` as the `start` timestamp and the current clock as the `end` timestamp.
+
+Ensuring history completeness is done by repeat calling of history using a new start time of the last message received, and the same end time.  When you receive an empty array back you have pulled all the messages the server holds.
 
 ### `"reply"` messages
 

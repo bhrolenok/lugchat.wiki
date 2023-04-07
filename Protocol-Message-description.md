@@ -174,3 +174,9 @@ It is also possible that rather than encapsulating the entire message history as
 ### Consequences of current protocol (possibly NOT desired)
 * Protocol is streaming (not RESTful)
 * Server is a single topic/group
+
+## Keep talking about
+
+* Message contents
+* key negotiation for signatures
+* alg rotation for historical support

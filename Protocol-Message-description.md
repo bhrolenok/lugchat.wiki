@@ -177,6 +177,29 @@ It is also possible that rather than encapsulating the entire message history as
 
 ## Keep talking about
 
-* Message contents
+* Post contents - The Text Portions
+  * Option #1: Markdown format (github format?)
+    * Pro: Many built text editors for it
+    * Con: less popular
+  * Option #2: Straight Unicode (what twitter does)
+    * Pro: Fair few libs to deal with twitters choice (like how to bold text using unicode only)
+    * Con: Fugly as heck
+  * Option #3: HTML Subset (attempted removal of scripts)
+    * Pro: Supported by all the things
+    * Con: Vulnerable to so much, wicked hard to remove all scripts from code blocks
+* Post Length:
+  * 4k?
+* Media Handling (Pics/Vids)
+  * To embed in the post
+    * Pro: Atomic posts
+    * Con: massive message sizes, no choice for client to dl media or skip it
+  * Separate media message
+    * Pro: Clients (e.g. cli's, or bandwidth sensitive ones) can pull media out of band/async/parallel from text 
+    * Con: Non-atomic post if post is expected to always have everything, must pull media to really have it all. Must workout how to embed link back into post message
 * key negotiation for signatures
+  * An api that expresses what appropriate algs are ok for the public keys to be generated from
+  * How exactly does message signing work, is it meant for the servers and clients to be able to verify the message (encrypted hash of the message)??  Or is it just a smaller identifier of the client (hash of the key?).  Hash of key does not give any guarantee!
+  * Maybe move message signing to the wrapper message?  Makes cleaner code to not have to deal with extra fields in objects to omit before hashing.
 * alg rotation for historical support
+* Adding a server timestamp to the wrapper
+  * Client clicks send, no internet, but message was created/hashed/signed/etc. Message sends an hour later.  Do we care?

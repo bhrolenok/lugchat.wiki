@@ -203,3 +203,6 @@ It is also possible that rather than encapsulating the entire message history as
 * alg rotation for historical support
 * Adding a server timestamp to the wrapper
   * Client clicks send, no internet, but message was created/hashed/signed/etc. Message sends an hour later.  Do we care?
+* Server response
+  * Doesn't need the response type afaict since its static
+  * Does need the message sig or something since this isn't a synchronous semantic protocol included to know what was acknowledged

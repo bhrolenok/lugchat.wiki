@@ -39,10 +39,10 @@ All messages are JSON format. Most components are strings, including timestamp (
 
 General message format:
 ```
-{ message: <message_data>, sig: <Base64> }
+{ message: <messageData>, sig: <Base64> }
 ```
 
-`message_data` format:
+`messageData` format:
 ```
 { 
   type: <type>,
@@ -54,15 +54,19 @@ General message format:
 
 Server response messages:
 ```
-{ type: “response”,
-  response-to: <message-type>,
-  response:”{accept, reject}”, 
-  reason:”{none,format, signature, access, exception}”,
+{
+  type: “response”,
+  responseToType: <messageType>,
+  origSig: <Base64>,
+  response: ”{accept, reject}”, 
+  reason: ”{none, format, signature, access, exception}”,
   time: <timestamp>,
-  content:<object>
- }
+  content: <object>
+}
 ```
 Server responds to every message the client sends, even if there is no server response content (if there is response content, it's described below). Server response messages are wrapped in the same general message format and signed with the server's public key.
+
+Server must include the original signature of the message being responded to as that is the only way to know which message the server is replying to.
 
 ## Object descriptions for specific messages
 
@@ -70,33 +74,34 @@ The following are the object definitions for the standard "client-to-server" mes
 
 ### `"hello"` messages
 
-Content: `{pub-key:<Base64>}`
+Content: `{ pubKey: <Base64> }`
 
-Response-content: `{server-key:<Base64>}`
+Response-content: `{ serverKey: <Base64> }`
 
 For initial connections to the server, announces user presence. ~~Should the server reject if the nick is already present on the server?~~ No, multiple clients can present with the same nick but differing public keys. Clients should **always** display client key information as part of presenting messages to a user. This enables keeping the same nick across multiple clients without having to worry about transferring keys, but also indicates that nick information is not, cannot, and should not be **authoritative** or **authenticated**. Clients can "prove" they sent a specific message (via signatures), but connecting **identity** to keys is intentionally beyond the scope of this protocol.
 
 ### `"subscribe"` messages
 
-Content: `{pub-key:<Base64>, last-client-time: <timestamp>}`
+Content: `{ pubKey: <Base64>, lastClientTime: <timestamp> }`
 
-response-content:`{oldest-message-time: <timestamp>, latest-message-time: <timestamp>}`
+response-content: `{ oldestMessageTime: <timestamp>, latestMessageTime: <timestamp> }`
+
 Response is meta informing the client about the oldest and latest message date ranges (useful for seeding history)
 
 Server should add this host to list of listening clients and broadcast all post
 
 ### `"users"` messages
 
-Content: `{ since: <timestamp>}`
+Content: `{ since: <timestamp> }`
 
-response-content: `{ user-list: [{ public-key: <Base64>, nick: <string>, join-date: <timestamp>, status: "{online, offline}" }]}`
+response-content: `{ userList: [{ publicKey: <Base64>, nick: <string>, joinDate: <timestamp>, status: "{ online, offline }" }]}`
 
 Since is optional, supports a disconnect event and wanting to 'catch up' vs downloading all names.  If since is present filters users that join-date is after given date. 
 * *(nb: optional verses explicit null value? I have a hunch that optional might cause more problems.)*
 
 ### `"post"` messages
 
-Content: `{post-content:<str>}`
+Content: `{postContent: <str>}`
 
 response-content:`{}`
 
@@ -106,7 +111,7 @@ post-content is a string w/ html. Media encoded using data URI scheme. Servers m
 
 Content: `{start:<timestamp>, end:<timestamp>}`
 
-response-content: `{msg-list: [<message1>, <message2>,...,<messageN>]}`
+response-content: `{msgList: [<message1>, <message2>,...,<messageN>]}`
 
 ~~Should order not matter in msg-list?~~ No, order should represent the order in which the messages were received by the server. Sending clients are free to report whatever timestamp they wish on their messages, but it's up to the receiving client whether to believe this or not, and how to order these messages when displaying to the user. Servers may reject messages whose timestamp is significantly out of sync with the reason `"format"`. Servers may not include all messages received between the given timestamps, or only respect timestamps within given ranges for efficiency or anti-DoS reasons. Whether the server returns messages of all types or only a subset is left up to the server. The maximum length of `msg-list` array is not currently defined. A client requesting all messages by convention should use `0` as the `start` timestamp and the current clock as the `end` timestamp.
 
@@ -114,7 +119,7 @@ Ensuring history completeness is done by repeat calling of history using a new s
 
 ### `"reply"` messages
 
-Content: `{post-time:<timestamp>, orig-sig:<Base64>, reply-content:<str>}`
+Content: `{ postTime: <timestamp>, origSig: <Base64>, replyContent: <str> }`
 
 response-content: `{}`
 
@@ -128,13 +133,32 @@ response-content: `{}`
 
 Unsubscribe listener, close socket. Reject (and don’t unsub/close) if sig does not match.
 
+
+## Example Messages
+
+### Post
+
+```
+{
+  message: {
+    type: 'post',
+    nick: 'chatUser',
+    time: 1681245291330,
+    content: {
+      postContent: 'Hello!\n',
+    },
+  },
+  sig: 'abc...',
+}
+```
+
 ## Possible messages
 
 The following are candidates for message types that haven't been tested or completely approved yet, either because there is disagreement about whether all servers should support them, or because the complexity to the server or potential security issues haven't been fully worked out yet. It is likely these will be included in the future, perhaps in a modified form.
 
 ### `"edit"` messages
 
-content: `{post-time:<timestamp>, orig-sig:<Base64>, post-content:<str>}`
+content: `{postTime: <timestamp>, origSig: <Base64>, postContent: <str>}`
 
 response-content: `{}`
 
@@ -148,19 +172,19 @@ As mentioned elsewhere, one goal of this project is to encourage peer servers an
 
 If two servers are peers, they should share messages received from their individually connected clients to eachother transparently. This allows for clients to trust specific hosts.
 
-Format: `{type:”client-forward”, client-msg:<client message>, time:<timestamp>, sig:<Base64>}`
+Format: `{type: ”client-forward”, clientMsg: <client message>, time: <timestamp>, sig: <Base64>}`
 
-response-content: `{server-msg: <response-message>}`
+response-content: `{serverMsg: <response-message>}`
 
 It's unclear if the 1-to-1 relationship between client messages and server responses, and single input/output stream makes this an efficient approach, which is why this isn't part of the current protocol
 
 #### Server-to-server history
 
-The primary difference between a server-to-server connection and client-server is that servers are expected to transparently keep synchronized with eachother, so there needs to be some mechanism for sharing a complete history of all messages received. Full history messages are intended for that purpose, and so are slightly different than client history messages because they should *not* be filtered by type or timestamp. 
+The primary difference between a server-to-server connection and client-server is that servers are expected to transparently keep synchronized with each other, so there needs to be some mechanism for sharing a complete history of all messages received. Full history messages are intended for that purpose, and so are slightly different than client history messages because they should *not* be filtered by type or timestamp. 
 
-Format: `{type:”history-full”, time:<timestamp>, sig:<Base64>}`
+Format: `{ type: ”history-full”, time: <timestamp>, sig:<Base64> }`
 
-response-content: `{msg-list: [<message1>, <message2>,...,<messageN>]}`
+response-content: `{msgList: [<message1>, <message2>,...,<messageN>]}`
 
 It is also possible that rather than encapsulating the entire message history as a single object, a more fragmented approach would be more robust, efficient, or secure. The specifics of server-to-server connections need to be worked out before this can be determined though.
 

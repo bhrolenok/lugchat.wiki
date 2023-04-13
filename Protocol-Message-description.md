@@ -149,6 +149,8 @@ Unsubscribe listener, close socket. Reject (and don’t unsub/close) if sig does
     },
   },
   sig: 'abc...',
+  keyid: 'abc...',
+  vers: 1
 }
 ```
 

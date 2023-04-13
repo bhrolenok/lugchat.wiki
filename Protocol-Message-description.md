@@ -138,7 +138,7 @@ Unsubscribe listener, close socket. Reject (and don’t unsub/close) if sig does
 
 ### Post
 
-```json
+```javascript
 {
   message: {
     type: 'post',

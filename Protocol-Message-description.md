@@ -34,13 +34,23 @@ Typical sequence of operations:
 
 This message format is purposely agnostic to transport mechanisms to allow a multitude of implementations to be used.  Please see the [[Transport APIs]] page for more details.
 
-## Message format V0.1
+## Message format - Protocol Version `1`
 All messages are JSON format. Most components are strings, including timestamp (millisecond epoch). Base64 represents a string in Base64 encoding. The notation "{str1, str2, ..., str3}" indicates that only a specific set of strings is allowed. For example, `response: "{accept, reject}"` represents a key `response` whose value is a string datatype which can be either the string `"accept"` or the string `"reject"` but should not be any other string.
 
 General message format:
 ```
-{ message: <messageData>, sig: <Base64> }
+{
+  message: <messageData>,
+  sig: <Base64>
+  protocolVersion: `<number>`,
+  keyHash: '<md5>'
+}
 ```
+The message wrapper encases all messages sent from clients and servers.  It provides a mechanism for verification of message integrity via the user to know that it was sent by a particular client.
+
+`sig`: The signature of the message, used to verify message came from client and was not messed with.  Is created by converting the Json message object to string (i.e. `JSON.stringify(message)` in javascript), hashing the message using `'SHA512'`, signing with the private key and outputting via `base64` encoding.
+`protocolVersion`: Currently set to `1` as we only have one version.
+`keyHash`: md5 hash of the public key that is the public key of the private key used in signature creation.  This allows other clients to disambiguate which public key to use when a nick collision occurs.
 
 `messageData` format:
 ```

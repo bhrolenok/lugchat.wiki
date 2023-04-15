@@ -35,7 +35,15 @@ Typical sequence of operations:
 This message format is purposely agnostic to transport mechanisms to allow a multitude of implementations to be used.  Please see the [[Transport APIs]] page for more details.
 
 ## Message format - Protocol Version `1`
-All messages are JSON format. Most components are strings, including timestamp (millisecond epoch). Base64 represents a string in Base64 encoding. The notation "{str1, str2, ..., str3}" indicates that only a specific set of strings is allowed. For example, `response: "{accept, reject}"` represents a key `response` whose value is a string datatype which can be either the string `"accept"` or the string `"reject"` but should not be any other string.
+
+All messages are JSON format.
+Most components are strings denoted as `<str>`. The notation "{str1, str2, ..., str3}" indicates that only a specific set of strings is allowed. For example, `response: "{accept, reject}"` represents a key `response` whose value is a string datatype which can be either the string `"accept"` or the string `"reject"` but cannot be any other string.
+
+Supported Primitive DataTypes:
+* `<str>` strings
+* `<timestamp>` integer with millisecond since epoch
+* `<Base64>` string in base64 format
+* `<hex>` string in lowercase hexadecimal format
 
 General message format:
 ```
@@ -43,14 +51,16 @@ General message format:
   message: <messageData>,
   sig: <Base64>
   protocolVersion: `<number>`,
-  keyHash: '<md5>'
+  keyHash: '<hex>'
 }
 ```
 The message wrapper encases all messages sent from clients and servers.  It provides a mechanism for verification of message integrity via the user to know that it was sent by a particular client.
 
 `sig`: The signature of the message, used to verify message came from client and was not messed with.  Is created by converting the Json message object to string (i.e. `JSON.stringify(message)` in javascript), hashing the message using `'SHA512'`, signing with the private key and outputting via `base64` encoding.
-`protocolVersion`: Currently set to `1` as we only have one version.
-`keyHash`: md5 hash of the public key that is the public key of the private key used in signature creation.  This allows other clients to disambiguate which public key to use when a nick collision occurs.
+
+`protocolVersion`: Contains the version of the protocol that this message was created with. e.g. `1`
+
+`keyHash`: md5 hash (hex formatted) of the public key that is the key pair of the private key used in the message signature creation.  This allows other clients to disambiguate which public key to use when a nick collision occurs.
 
 `messageData` format:
 ```
@@ -84,11 +94,15 @@ The following are the object definitions for the standard "client-to-server" mes
 
 ### `"hello"` messages
 
-Content: `{ pubKey: <Base64> }`
+Content: `{ pubKey: <Base64>, keyHash: <hex> }`
 
 Response-content: `{ serverKey: <Base64> }`
 
-For initial connections to the server, announces user presence. ~~Should the server reject if the nick is already present on the server?~~ No, multiple clients can present with the same nick but differing public keys. Clients should **always** display client key information as part of presenting messages to a user. This enables keeping the same nick across multiple clients without having to worry about transferring keys, but also indicates that nick information is not, cannot, and should not be **authoritative** or **authenticated**. Clients can "prove" they sent a specific message (via signatures), but connecting **identity** to keys is intentionally beyond the scope of this protocol.
+For initial connections to the server, announces user presence.
+
+~~Should the server reject if the nick is already present on the server?~~ No, multiple clients can present with the same nick but differing public keys. Clients should **always** display client key information as part of presenting messages to a user. This enables keeping the same nick across multiple clients without having to worry about transferring keys, but also indicates that nick information is not, cannot, and should not be **authoritative** or **authenticated**. Clients can "prove" they sent a specific message (via signatures), but connecting **identity** to keys is intentionally beyond the scope of this protocol.
+
+Public key and keyHash (md5sum of the public key) are sent in the request so that correct key usage can be determined on subsequent messages later. 
 
 ### `"subscribe"` messages
 
@@ -117,6 +131,24 @@ response-content:`{}`
 
 post-content is a string w/ html. Media encoded using data URI scheme. Servers may impose a byte limit on post messages or media within post messages and reject a post message with the reason `"format"` if this is violated.
 
+Example Message:
+
+```
+{
+  message: {
+    type: 'post',
+    nick: 'chatUser',
+    time: 1681245291330,
+    content: {
+      postContent: 'Hello!\n',
+    },
+  },
+  sig: 'abc...',
+  keyHash: 'abc...',
+  protocolVersion: 1
+}
+```
+
 ### `"history"` messages
 
 Content: `{start:<timestamp>, end:<timestamp>}`
@@ -133,7 +165,7 @@ Content: `{ postTime: <timestamp>, origSig: <Base64>, replyContent: <str> }`
 
 response-content: `{}`
 
-For threaded replies. Orig-sig for disambiguating messages with identical timestamps (but timestamps are probably easier to search for, even unsorted). Note that the server does not actually do anything special to handle reply messages. It is up to the receiving client to determine how these are displayed (in-line, reference, etc.)
+For threaded replies. `OrigSig` for disambiguating messages with identical timestamps (but timestamps are probably easier to search for, even unsorted). Note that the server does not actually do anything special to handle reply messages. It is up to the receiving client to determine how these are displayed (in-line, reference, etc.)
 
 ### `"disconnect"` messages
 
@@ -142,27 +174,6 @@ Content: `{}`
 response-content: `{}`
 
 Unsubscribe listener, close socket. Reject (and don’t unsub/close) if sig does not match.
-
-
-## Example Messages
-
-### Post
-
-```
-{
-  message: {
-    type: 'post',
-    nick: 'chatUser',
-    time: 1681245291330,
-    content: {
-      postContent: 'Hello!\n',
-    },
-  },
-  sig: 'abc...',
-  keyid: 'abc...',
-  vers: 1
-}
-```
 
 ## Possible messages
 

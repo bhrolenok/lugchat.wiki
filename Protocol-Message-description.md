@@ -50,8 +50,8 @@ General message format:
 {
   message: <messageData>,
   sig: <Base64>
-  protocolVersion: `<number>`,
-  keyHash: '<hex>'
+  protocolVersion: <number>,
+  keyHash: <hex>
 }
 ```
 The message wrapper encases all messages sent from clients and servers.  It provides a mechanism for verification of message integrity via the user to know that it was sent by a particular client.

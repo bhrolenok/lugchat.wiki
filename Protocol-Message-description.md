@@ -1,4 +1,9 @@
-# Protocol/Message description
+## Premise
+The goals of this messaging protocol are to:
+* Focus very clearly on the movement of primitive datatypes to enable communication
+* Allow for flexible server implementations
+* Be purposefully agnostic to security implementations (to allow best of breed techniques to develop independently of message spec)
+* Support identification of client (I am who I say I am)
 
 Below is the description of the data that moves within the given message types.  This is the transport independent protocol that will be adhered to when implemented in a transport API.  
 
@@ -6,7 +11,7 @@ Below is the description of the data that moves within the given message types. 
 * Central data structure is a timestamped history of key-signed messages from users
 * Messages can be fairly arbitrary data, but idea is text-like with markup
 * Users aren’t authenticated, but they are identified by their public key (plus short name for readability), and all messages must be signed
-* Clients can request history of messages and list of public keys (so anyone can stand up a server of their own without losing chat history
+* Clients can request history of messages and list of public keys (so anyone can stand up a server of their own without losing chat history)
 * Servers have their own key-pairs, and can be configured to trust other server’s keys and forward messages from clients
 * Signatures are always of the JSON data excluding the signature item. No unnecessary whitespace or headers/footers/encapsulation.
 * Need to look into encoding media as part of messages (it CAN be done! Data URI scheme)
@@ -20,7 +25,6 @@ Below is the description of the data that moves within the given message types. 
 ## Sequence of operations
 
 Typical sequence of operations:
-(not shown: server verifies all signatures on messages, responds with “rejected” with reason “signature” for any non-verified message)
 1. Server starts, reads/loads history and key-nick associations, begins accepting connections
 2. Client starts, loads keys (if they exist) or generates keys (if they don’t)
 3. Client initiates connection to server, sends “hello”
@@ -44,6 +48,8 @@ Supported Primitive DataTypes:
 * `<timestamp>` integer with millisecond since epoch
 * `<Base64>` string in base64 format
 * `<hex>` string in lowercase hexadecimal format
+* `<messageType>` one of the following values: `hello, subscribe, unsubscribe, post, reply, users, history, disconnect, response, unknown`
+  * the last 2 are special responses only for servers to use.
 
 General message format:
 ```
@@ -86,7 +92,31 @@ Server response messages:
 ```
 Server responds to every message the client sends, even if there is no server response content (if there is response content, it's described below). Server response messages are wrapped in the same general message format and signed with the server's public key.
 
-Server must include the original signature of the message being responded to as that is the only way to know which message the server is replying to.
+* Server de-serializes all messages, on failure to de-serialize server must respond with `response: "rejected", reason: "format", responseToType: "unknown"`. Content is empty, and origSig is left as empty string `""` due to being unable to parse the JSON.
+* Type is always messageType value of `"response"`, it is the only place that messageType is used.
+* Server verifies all signatures on messages, responds with “rejected” with reason “signature” for any non-verified message
+* Server must include the original signature (origSig) of the message being responded to as that is the only way to know which message the server is replying to.
+
+Example Message:
+```
+{
+  message: {
+    type: 'response',
+    responseToType: 'hello',
+    response: 'accept',
+    time: 1681658799934,
+    origSig: 'M1im....F9qk7o=',
+    content: {
+      serverKey: '-----BEGIN PUBLIC KEY-----\n' +
+        'MII....Q==\n' +
+        '-----END PUBLIC KEY-----\n'
+    }
+  },
+  sig: 'FTTy....McE=',
+  keyHash: 'cef7555917059b4dcbf327e8c909cc17',
+  protocolVersion: 1
+}
+```
 
 ## Object descriptions for specific messages
 
@@ -103,6 +133,25 @@ For initial connections to the server, announces user presence.
 ~~Should the server reject if the nick is already present on the server?~~ No, multiple clients can present with the same nick but differing public keys. Clients should **always** display client key information as part of presenting messages to a user. This enables keeping the same nick across multiple clients without having to worry about transferring keys, but also indicates that nick information is not, cannot, and should not be **authoritative** or **authenticated**. Clients can "prove" they sent a specific message (via signatures), but connecting **identity** to keys is intentionally beyond the scope of this protocol.
 
 Public key and keyHash (md5sum of the public key) are sent in the request so that correct key usage can be determined on subsequent messages later. 
+
+Example Message:
+```
+{
+  message: {
+    type: 'hello',
+    nick: 'exampleUser',
+    time: 1681658623017,
+    content: {
+      publicKey: '-----BEGIN PUBLIC KEY-----\n' +
+        'MIICI...Q==\n' +
+        '-----END PUBLIC KEY-----\n'
+    }
+  },
+  sig: 'Uyk4....6OKzg=',
+  keyHash: '97d3b8a059ca55d6c8e3a0d566af0222',
+  protocolVersion: 1
+}
+```
 
 ### `"subscribe"` messages
 

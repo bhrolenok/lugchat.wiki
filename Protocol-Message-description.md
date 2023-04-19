@@ -124,7 +124,7 @@ The following are the object definitions for the standard "client-to-server" mes
 
 ### `"hello"` messages
 
-Content: `{ pubKey: <Base64>, keyHash: <hex> }`
+Content: `{ publicKey: <Base64>, keyHash: <hex> }`
 
 Response-content: `{ serverKey: <Base64> }`
 
@@ -155,7 +155,7 @@ Example Message:
 
 ### `"subscribe"` messages
 
-Content: `{ pubKey: <Base64>, lastClientTime: <timestamp> }`
+Content: `{ publicKey: <Base64>, lastClientTime: <timestamp> }`
 
 response-content: `{ oldestMessageTime: <timestamp>, latestMessageTime: <timestamp> }`
 

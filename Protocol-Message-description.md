@@ -163,6 +163,27 @@ Response is meta informing the client about the oldest and latest message date r
 
 Server should add this host to list of listening clients and broadcast all post
 
+Example Message:
+
+```
+{
+  message: {
+    type: 'subscribe',
+    nick: 'exampleUser',
+    time: 1681875608676,
+    content: {
+      publicKey: '-----BEGIN PUBLIC KEY-----\n' +
+        'MIICIjANBgkqh....EAAQ==\n' +
+        '-----END PUBLIC KEY-----\n',
+      lastClientTime: 0
+    }
+  },
+  sig: 'qwj/socjo/ahuCnk6....RD0TbeY=',
+  keyHash: '97d3b8a059ca55d6c8e3a0d566af0222',
+  protocolVersion: 1
+}
+```
+
 ### `"users"` messages
 
 Content: `{ since: <timestamp> }`

@@ -159,7 +159,7 @@ Content: `{ publicKey: <Base64>, lastClientTime: <timestamp> }`
 
 response-content: `{ oldestMessageTime: <timestamp>, latestMessageTime: <timestamp> }`
 
-Response is meta informing the client about the oldest and latest message date ranges (useful for seeding history)
+Response is meta informing the client about the oldest and latest message date ranges (useful for seeding history). If the server has no messages, return `0` for both timestamps (shouldn't be possible though, have to have at least a login message, or this subscribe message saved right?).
 
 Server should add this host to list of listening clients and broadcast all post
 

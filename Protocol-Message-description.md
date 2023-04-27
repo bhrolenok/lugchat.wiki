@@ -124,7 +124,7 @@ The following are the object definitions for the standard "client-to-server" mes
 
 ### `"hello"` messages
 
-Content: `{ publicKey: <Base64>, keyHash: <hex> }`
+Content: `{ publicKey: <Base64> }`
 
 Response-content: `{ serverKey: <Base64> }`
 

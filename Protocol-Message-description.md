@@ -57,7 +57,7 @@ General message format:
   message: <messageData>,
   sig: <Base64>
   protocolVersion: <number>,
-  keyHash: <hex>
+  keyHash: <Base64>
 }
 ```
 The message wrapper encases all messages sent from clients and servers.  It provides a mechanism for verification of message integrity via the user to know that it was sent by a particular client.
@@ -66,7 +66,7 @@ The message wrapper encases all messages sent from clients and servers.  It prov
 
 `protocolVersion`: Contains the version of the protocol that this message was created with. e.g. `1`
 
-`keyHash`: md5 hash (hex formatted) of the public key that is the key pair of the private key used in the message signature creation.  This allows other clients to disambiguate which public key to use when a nick collision occurs.
+`keyHash`: md5 hash (base64 formatted) of the public key that is the key pair of the private key used in the message signature creation.  This allows other clients to disambiguate which public key to use when a nick collision occurs.
 
 `messageData` format:
 ```
@@ -113,7 +113,7 @@ Example Message:
     }
   },
   sig: 'FTTy....McE=',
-  keyHash: 'cef7555917059b4dcbf327e8c909cc17',
+  keyHash: 'l9O4....DVZq8CIg==',
   protocolVersion: 1
 }
 ```
@@ -132,7 +132,7 @@ For initial connections to the server, announces user presence.
 
 ~~Should the server reject if the nick is already present on the server?~~ No, multiple clients can present with the same nick but differing public keys. Clients should **always** display client key information as part of presenting messages to a user. This enables keeping the same nick across multiple clients without having to worry about transferring keys, but also indicates that nick information is not, cannot, and should not be **authoritative** or **authenticated**. Clients can "prove" they sent a specific message (via signatures), but connecting **identity** to keys is intentionally beyond the scope of this protocol.
 
-Public key and keyHash (md5sum of the public key) are sent in the request so that correct key usage can be determined on subsequent messages later. 
+Public key is sent in the message so we have the ability to verify signatures.  The keyhash in the wrapper message is this keys hash.
 
 Example Message:
 ```
@@ -148,7 +148,7 @@ Example Message:
     }
   },
   sig: 'Uyk4....6OKzg=',
-  keyHash: '97d3b8a059ca55d6c8e3a0d566af0222',
+  keyHash: 'l9O4....6DVZq8CIg==',
   protocolVersion: 1
 }
 ```
@@ -179,7 +179,7 @@ Example Message:
     }
   },
   sig: 'qwj/socjo/ahuCnk6....RD0TbeY=',
-  keyHash: '97d3b8a059ca55d6c8e3a0d566af0222',
+  keyHash: 'l9O4o....q8CIg==',
   protocolVersion: 1
 }
 ```
@@ -214,7 +214,7 @@ Example Message:
     },
   },
   sig: 'abc...',
-  keyHash: 'abc...',
+  keyHash: 'l9O4o....DVZq8CIg==',
   protocolVersion: 1
 }
 ```
